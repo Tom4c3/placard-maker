@@ -23,6 +23,9 @@ nav button,.row button,select,input,a{flex:1}nav{border-bottom:1px solid #ddd;ma
 label{display:block;font-weight:bold;margin:14px 0 6px}input,select{display:block;width:100%;margin:6px 0;font-size:16px}
 input[type=range]{accent-color:#191919;padding:0;height:28px}
 small,output{color:#63625b;font-size:13px}output{float:right}
+#custom .row{margin:10px 0;display:grid;grid-template-columns:1fr 1fr 1fr}
+#custom label{font-size:13px;margin:0;display:flex;align-items:center;gap:4px}
+input[type=color]{padding:2px;height:36px;cursor:pointer;margin:0}
 #colors button{font-size:20px;border:3px solid white;box-shadow:0 0 0 1px #ccc}
 #colors [aria-pressed=true]{outline:2px solid black}
 dialog{width:min(94%,660px)}dialog::backdrop{background:#000a}img{display:block;max-width:100%;max-height:62vh;margin:14px auto}
@@ -34,28 +37,30 @@ dialog{width:min(94%,660px)}dialog::backdrop{background:#000a}img{display:block;
 <header><svg viewBox="0 0 40 40" aria-hidden="true"><path stroke="black" stroke-width="5" d="M20 22v17"/><g transform="rotate(-8 20 15)" stroke="black" stroke-width="3"><rect x="3" y="4" width="34" height="23" rx="2" fill="#ffda21"/><path d="M9 12h22M9 19h16"/></g></svg>プラカード作成メーカー</header>
 <main>
 <section>
-<div class="row"><b>プレビュー</b><small id="status" role="status"></small></div>
-<div class="stage"><canvas aria-label="プラカード"></canvas></div>
+<div class="row"><b>A4・A3 比率</b><small id="status" role="status"></small></div>
+<small>印刷時に用紙サイズをA4またはA3に設定してください。</small><div class="stage"><canvas aria-label="プラカード"></canvas></div>
 <div class="row"><button class="primary" id="save">↓　PNGで保存</button><button id="printBtn">印刷</button></div>
 </section>
 <aside>
 <nav><button aria-pressed="true">テキスト</button><button>デザイン</button><button>微調整</button></nav>
 <div id="words"><small>空欄にした行は自動で詰まります。</small>
-<label for="t1">上段バナー</label><input id="t1" value="みんなでつくる" placeholder="上段 1行目"><input aria-label="上段 2行目" placeholder="上段 2行目">
-<label for="m1">メイン</label><input id="m1" value="わたしたちの" placeholder="メイン 1行目"><input value="まちの未来" aria-label="メイン 2行目" placeholder="メイン 2行目"><input aria-label="メイン 3行目" placeholder="メイン 3行目">
-<label for="c1">下段の強調ワード</label><input id="c1" value="声を届けよう！" placeholder="下段"></div>
+<label for="t1">上段バナー</label><input id="t1" value="税金でメイクすな" placeholder="上段 1行目"><input aria-label="上段 2行目" placeholder="上段 2行目">
+<label for="m1">メイン</label><input id="m1" value="高市" placeholder="メイン 1行目"><input value="" aria-label="メイン 2行目" placeholder="メイン 2行目"><input aria-label="メイン 3行目" placeholder="メイン 3行目">
+<label for="c1">下段の強調ワード</label><input id="c1" value="やめろ" placeholder="下段"></div>
 <div hidden>
 <label>用紙の向き（A3・A4）</label><div class="row" id="direction"><button aria-pressed="true">横向き</button><button>縦向き</button></div>
 <label for="font">書体</label><select id="font"><option>Noto Sans JP</option><option>Dela Gothic One</option><option>Zen Kaku Gothic New</option><option>BIZ UDPGothic</option></select>
-<label>配色</label><div class="row" id="colors"></div></div>
+<label>配色</label><div class="row" id="colors"></div>
+<div class="row"><label>色を個別に調整</label><button id="restore" style="flex:none;font-size:13px;margin-top:10px">配色を戻す</button></div>
+<div id="custom"></div></div>
 <div hidden id="tune"><button id="reset">微調整をリセット</button></div>
 </aside></main>
 <dialog><div class="row"><b>画像を長押しして保存できます</b><button style="flex:none" onclick="this.closest('dialog').close()">閉じる</button></div><img alt="保存用プラカード"><div class="row"><a class="primary" download="placard.png">PNGをダウンロード</a></div></dialog>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const canvas=$('canvas'), ctx=canvas.getContext('2d')
-const black='#000', white='#fff', yellow='#ffd400', red='#e60012'
-const themes=[['#111',white,yellow,black,red,white],[white,black,black,yellow,red,white],[yellow,black,black,yellow,red,white],[red,white,yellow,black,black,white]]
+const black='#000000', white='#ffffff', yellow='#ffd400', red='#e60012'
+const themes=[['#111111',white,yellow,black,red,white],[white,black,black,yellow,red,white],[yellow,black,black,yellow,red,white],[red,white,yellow,black,black,white]]
 themes.forEach(([bg,fg],i)=>{
  const b=document.createElement('button')
  b.style.background=bg;b.style.color=fg;b.textContent='あ';b.ariaLabel=['黒','白','黄','赤'][i]
@@ -70,7 +75,19 @@ function group(selector,action){
 }
 group('nav',i=>all('aside>div').forEach((el,j)=>el.hidden=i!==j))
 group('#direction',i=>{vertical=!!i;update()})
-group('#colors',i=>{theme=i;update()})
+for(const [name,i] of [['上段',2],['メイン',0],['下段',4]]){
+ const row=document.createElement('div')
+ row.className='row'
+ row.innerHTML='<b>'+name+'</b>'+['背景','文字'].map((label,k)=>'<label>'+label+'<input aria-label="'+name+'の'+label+'色" type="color" id="color'+(i+k)+'"></label>').join('')
+ $('#custom').append(row)
+}
+function palette(i){
+ theme=i
+ themes[i].forEach((color,k)=>$('#color'+k).value=color)
+}
+palette(0)
+group('#colors',i=>{palette(i);update()})
+$('#restore').onclick=()=>{palette(theme);update()}
 ;[['左右の余白',16,200,64],['上下の余白',16,180,52],['行間',90,145,108],['上段の文字',50,135,100],['メインの文字',50,135,100],['下段の文字',50,135,100]].forEach(([name,min,max,value],i)=>{
  $('#tune').insertAdjacentHTML('beforeend','<label for="r'+i+'">'+name+'<output></output></label><input type="range" id="r'+i+'" min="'+min+'" max="'+max+'" value="'+value+'">')
 })
@@ -81,7 +98,7 @@ function draw(lines,font){
  const [x,y,spacing,...scales]=all('#tune input').map((e,i)=>{
  e.previousElementSibling.querySelector('output').value=e.value+(i<2?'px':'%');return +e.value
  })
- const [bg,fg,a,b,c,d]=themes[theme], width=W-2*x
+ const [bg,fg,a,b,c,d]=themes[theme].map((_,i)=>$("#color"+i).value), width=W-2*x
  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.strokeStyle=fg;ctx.lineWidth=6;ctx.strokeRect(8,8,W-16,H-16)
  ctx.font=font;ctx.textAlign='center'
  const blocks=[lines.slice(0,2),lines.slice(2,5),lines.slice(5)].map((rows,i)=>{
@@ -89,12 +106,22 @@ function draw(lines,font){
  const m=ctx.measureText(t)
  return {t,w:Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight,1),h:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,offset:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2}
  })
- const size=Math.min([155,350,235][i],...items.map(r=>(width-(i===1?4:50))*100/r.w))*scales[i]/100
+ const size=Math.min((vertical?[240,520,340]:[170,420,270])[i],...items.map(r=>(width-(i===1?4:50))*100/r.w))*scales[i]/100
  const step=size*Math.max(spacing/100,...items.map(r=>r.h/100+.025))
  return {items,size,step,height:step*items.length+(i===1?0:42),box:[a,null,c][i],ink:[b,fg,d][i]}
  }).filter(g=>g.items.length)
- const gap=32*spacing/100,total=blocks.reduce((s,g)=>s+g.height+gap,0)-gap
- const factor=Math.min((H-2*y)/(H-104)*(vertical?1.32:1),(H-2*y)/Math.max(total,1))
+ let gap=32*spacing/100,total=blocks.reduce((s,g)=>s+g.height+gap,0)-gap
+ // Fill the printable area. Keep sparse layouts from stretching single lines excessively.
+ const available=H-2*y
+ const factor=Math.min(vertical?1.55:1.35,available/Math.max(total,1))
+ const spare=Math.max(0,available-total*factor)
+ if(blocks.length>1){
+   const bars=blocks.filter(g=>g.box)
+   const extra=bars.length?spare*.65:0
+   for(const g of bars)g.height+=extra/bars.length/factor
+   gap+=(spare-extra)/(blocks.length-1)/factor
+   total=available/factor
+ }
  let pos=(H-total*factor)/2
  for(const g of blocks){
  const h=g.height*factor
@@ -102,7 +129,7 @@ function draw(lines,font){
  ctx.fillStyle=g.ink
  g.items.forEach((r,j)=>{
  ctx.save();ctx.translate(W/2,pos+h/2+(j-(g.items.length-1)/2)*g.step*factor)
- ctx.scale(Math.min(g.size/100,(width-(g.box?50:4))/r.w),g.size*factor/100);ctx.fillText(r.t,0,r.offset);ctx.restore()
+ ctx.scale(Math.min(g.size*Math.max(1,factor)/100,(width-(g.box?50:4))/r.w),g.size*factor/100);ctx.fillText(r.t,0,r.offset);ctx.restore()
  })
  pos+=h+gap*factor
  }

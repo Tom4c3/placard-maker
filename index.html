@@ -106,9 +106,9 @@ function draw(lines,font){
  const m=ctx.measureText(t)
  return {t,w:Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight,1),h:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent,offset:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2}
  })
- const size=Math.min((vertical?[240,520,340]:[170,420,270])[i],...items.map(r=>(width-(i===1?4:50))*100/r.w))*scales[i]/100
+ const size=Math.min((vertical?[240,520,340]:[170,420,270])[i],...items.map(r=>(width-(i===1?4:50))*100/r.w))*scales[i]/100*(vertical?(i===1?1.08:1.2):1)
  const step=size*Math.max(spacing/100,...items.map(r=>r.h/100+.025))
- return {items,size,step,height:step*items.length+(i===1?0:42),box:[a,null,c][i],ink:[b,fg,d][i]}
+ return {items,size,step,height:step*items.length+(i===1?0:(vertical?28:42)),box:[a,null,c][i],ink:[b,fg,d][i]}
  }).filter(g=>g.items.length)
  let gap=32*spacing/100,total=blocks.reduce((s,g)=>s+g.height+gap,0)-gap
  // Fill the printable area. Keep sparse layouts from stretching single lines excessively.
@@ -117,7 +117,7 @@ function draw(lines,font){
  const spare=Math.max(0,available-total*factor)
  if(blocks.length>1){
    const bars=blocks.filter(g=>g.box)
-   const extra=bars.length?spare*.65:0
+   const extra=vertical ? Math.min(spare*.14,24*bars.length) : (bars.length?spare*.65:0)
    for(const g of bars)g.height+=extra/bars.length/factor
    gap+=(spare-extra)/(blocks.length-1)/factor
    total=available/factor
